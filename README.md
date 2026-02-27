@@ -8,7 +8,7 @@ This is a __WIP__.
 
 Current Updates:
 - Added support for C# 10.0
-- Update dependencies
+- Updated dependencies
 
 Planned Updates:
 - Allow use as library
