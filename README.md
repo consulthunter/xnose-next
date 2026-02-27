@@ -1,4 +1,6 @@
-# xNose: A Test Smell Detector for C#
+# xnose-next: xNose (Updated)
+
+xNose is a Test Smell Detector for C#.
 
 This is a private clone of the original [xNose](https://github.com/tonoy30/xNose/tree/main) project.
 
