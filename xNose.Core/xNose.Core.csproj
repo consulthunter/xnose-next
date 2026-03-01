@@ -29,7 +29,4 @@
   <ItemGroup>
     <None Remove="ResultAnalysis\" />
   </ItemGroup>
-  <ItemGroup>
-    <Folder Include="ResultAnalysis\" />
-  </ItemGroup>
 </Project>

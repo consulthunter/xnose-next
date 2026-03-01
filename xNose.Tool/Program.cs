@@ -1,11 +1,13 @@
 ﻿
 using System;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using CommandLine;
 using xNose.Tool.CLIOptions;
 using xNose.Core;
+using xNose.Core.Reporters;
 
 namespace xNose.Tool
 {
@@ -47,11 +49,17 @@ namespace xNose.Tool
         /// <summary>
         ///     
         /// </summary>
-        /// <param name="testOptions">CLI options parsed by CommandLine</param>
+        /// <param name="dts">CLI options parsed by CommandLine</param>
         private static async Task RunXNose(DetectTestSmellsOptions dts)
         {
-            var xnose = new xNoseAnalyzer(dts.SolutionFilePath);
-            await xnose.AnalyzeAsync();
+            var analyzer = new xNoseAnalyzer();
+            var service = new SmellFindingsService(analyzer);
+            
+            var solutionParentDir = Path.GetDirectoryName(dts.SolutionFilePath) ?? "";
+            var filePath = Path.Combine(solutionParentDir, "xnose-report.json");
+
+            var reporter = new JsonFileSmellFindingsReporter(filePath);
+            await service.CollectAndReportAsync(dts.SolutionFilePath, reporter);
         }
     }
 }
