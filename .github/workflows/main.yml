@@ -1,52 +1,72 @@
-name: publish
+name: CI / Publish NuGet & Release
 
 on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+  packages: write
+
 jobs:
-  publish:
+  build-and-publish:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      packages: write
 
     steps:
+      # 1️⃣ Checkout code with full history
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      # 2️⃣ Install .NET
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-          
+
+      # 3️⃣ Install GitVersion
       - name: Install GitVersion
         uses: gittools/actions/gitversion/setup@v4.3.3
         with:
           versionSpec: '6.x'
-    
+
+      # 4️⃣ Determine version
       - name: Determine Version
         id: gitversion
         uses: gittools/actions/gitversion/execute@v4.3.3
+        with:
+          useConfigFile: true
 
-      - name: Restore
-        run: dotnet restore
-
-      - name: Build
+      # 5️⃣ Build & pack Core
+      - name: Pack Core
         run: |
-          dotnet build -c Release \
-          -p:Version=${{ steps.gitversion.outputs.semVer }}
+          dotnet build src/XNoseNext.Core/XNoseNext.Core.csproj -c Release
+          dotnet pack src/XNoseNext.Core/XNoseNext.Core.csproj \
+            -c Release \
+            -o ./packages \
+            -p:PackageVersion=${{ steps.gitversion.outputs.NuGetVersionV2 }}
 
-      - name: Pack
+      # 6️⃣ Build & pack Tool
+      - name: Pack Tool
         run: |
-          dotnet pack src/XNoseNext.Core -c Release -o ./packages \
-          -p:PackageVersion=${{ steps.gitversion.outputs.nuGetVersionV2 }}
+          dotnet pack src/XNoseNext.Tool/XNoseNext.Tool.csproj \
+            -c Release \
+            -o ./packages \
+            -p:PackageVersion=${{ steps.gitversion.outputs.NuGetVersionV2 }}
 
-          dotnet pack src/XNoseNext.Tool -c Release -o ./packages \
-          -p:PackageVersion=${{ steps.gitversion.outputs.nuGetVersionV2 }}
-
-      - name: Publish
+      # 7️⃣ Push NuGet packages to GitHub Packages
+      - name: Publish NuGet Packages
         run: |
           dotnet nuget push ./packages/*.nupkg \
-          --source https://nuget.pkg.github.com/consulthunter/index.json \
-          --api-key ${{ secrets.GITHUB_TOKEN }}
+            --source "https://nuget.pkg.github.com/consulthunter/index.json" \
+            --api-key ${{ secrets.GITHUB_TOKEN }}
+
+      # 8️⃣ Create GitHub Release
+      - name: Create GitHub Release
+        uses: actions/create-release@v1
+        with:
+          tag_name: ${{ steps.gitversion.outputs.FullSemVer }}
+          release_name: Release ${{ steps.gitversion.outputs.FullSemVer }}
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
