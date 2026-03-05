@@ -43,7 +43,7 @@ jobs:
           dotnet pack src/XNoseNext.Core/XNoseNext.Core.csproj \
             -c Release \
             -o ./packages \
-            -p:PackageVersion=${{ steps.gitversion.outputs.NuGetVersionV2 }}
+            -p:PackageVersion=${{ steps.gitversion.outputs.fullSemVer }}
 
       # 6️⃣ Build & pack Tool
       - name: Pack Tool
@@ -51,7 +51,7 @@ jobs:
           dotnet pack src/XNoseNext.Tool/XNoseNext.Tool.csproj \
             -c Release \
             -o ./packages \
-            -p:PackageVersion=${{ steps.gitversion.outputs.NuGetVersionV2 }}
+            -p:PackageVersion=${{ steps.gitversion.outputs.fullSemVer }}
 
       # 7️⃣ Push NuGet packages to GitHub Packages
       - name: Publish NuGet Packages
@@ -64,8 +64,8 @@ jobs:
       - name: Create GitHub Release
         uses: actions/create-release@v1
         with:
-          tag_name: ${{ steps.gitversion.outputs.FullSemVer }}
-          release_name: Release ${{ steps.gitversion.outputs.FullSemVer }}
+          tag_name: ${{ steps.gitversion.outputs.fullSemVer }}
+          release_name: Release ${{ steps.gitversion.outputs.fullSemVer }}
           draft: false
           prerelease: false
         env:
