@@ -63,8 +63,8 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.version_step.outputs.fullSemVer }}
-          name: Release ${{ steps.version_step.outputs.fullSemVer }}
+          tag_name: v${{ steps.gitversion.outputs.fullSemVer }}
+          name: Release v${{ steps.gitversion.outputs.fullSemVer }}
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
