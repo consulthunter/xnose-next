@@ -1,0 +1,47 @@
+name: publish
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: GitVersion
+        id: gitversion
+        uses: GitTools/actions@v4.3.3
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: |
+          dotnet build -c Release \
+          -p:Version=${{ steps.gitversion.outputs.semVer }}
+
+      - name: Pack
+        run: |
+          dotnet pack src/XNoseNext.Core -c Release -o ./packages \
+          -p:PackageVersion=${{ steps.gitversion.outputs.nuGetVersionV2 }}
+
+          dotnet pack src/XNoseNext.Tool -c Release -o ./packages \
+          -p:PackageVersion=${{ steps.gitversion.outputs.nuGetVersionV2 }}
+
+      - name: Publish
+        run: |
+          dotnet nuget push ./packages/*.nupkg \
+          --source https://nuget.pkg.github.com/consulthunter/index.json \
+          --api-key ${{ secrets.GITHUB_TOKEN }}

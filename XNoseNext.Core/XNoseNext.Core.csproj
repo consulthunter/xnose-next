@@ -3,6 +3,12 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>XNoseNext.Core</RootNamespace>
+    <PackageId>XNoseNext.Core</PackageId>
+    <Authors>consulthunter</Authors>
+    <Description>Core library for XNoseNext</Description>
+    <RepositoryUrl>https://github.com/consulthunter/xnose-next</RepositoryUrl>
+
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
