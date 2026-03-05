@@ -56,7 +56,7 @@ namespace XNoseNext.Tool
             var service = new SmellFindingsService(analyzer);
             
             var solutionParentDir = Path.GetDirectoryName(dts.SolutionFilePath) ?? "";
-            var filePath = Path.Combine(solutionParentDir, "xnose-report.json");
+            var filePath = Path.Combine(solutionParentDir, "xnose-next-report.json");
 
             var reporter = new JsonFileSmellFindingsReporter(filePath);
             await service.CollectAndReportAsync(dts.SolutionFilePath, reporter);
