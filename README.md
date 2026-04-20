@@ -13,7 +13,6 @@ Current Updates:
 - Updated dependencies
 
 Planned Updates:
-- Allow use as library
 - Make tool publishable as a dotnet tool
 - Make tool available as a nuget package
 - Research on other test smells
@@ -61,6 +60,31 @@ Here the `solution_path` is the path to your C# project solution file.
 This will generate a `JSON` file of the given project to the root path of that project. This `JSON` file will have the info about test smells of the given project.
 
 Otherwise, you can run the `xNose.sln` file with your visual studio. You have to provide the solution path of the desired project in the argument section.
+
+## Library Usage
+
+Reference `XNoseNext.Core` and call the public detector with either a solution path or a project path:
+
+```csharp
+using XNoseNext.Core;
+
+var detector = new TestSmellDetector();
+var result = await detector.AnalyzeAsync(@"C:\repo\Sample.sln");
+
+foreach (var finding in result.Findings)
+{
+    Console.WriteLine($"{finding.SmellId}: {finding.FileLocation.FilePath}:{finding.FileLocation.Line}");
+    Console.WriteLine(finding.TestMethod?.MethodName);
+}
+```
+
+The returned `TestSmellAnalysisResult` is the stable domain model. Each `TestSmellFinding` includes:
+
+- `SmellId`, a stable machine-readable smell identifier.
+- `SmellName`, a display name.
+- `ProjectName` and `ProjectPath`.
+- `FileLocation`, with file path, line, and column.
+- `TestMethod`, with containing type, method name, and method location when the smell belongs to a test method.
  
 ## JSON File Format
 

@@ -22,7 +22,7 @@ public sealed class JsonFileSmellFindingsReporter : ISmellFindingsReporter
         };
     }
 
-    public async Task ReportAsync(SolutionSmellFindings findings, CancellationToken cancellationToken = default)
+    public async Task ReportAsync(TestSmellAnalysisResult findings, CancellationToken cancellationToken = default)
     {
         var json = JsonConvert.SerializeObject(findings, _settings);
 

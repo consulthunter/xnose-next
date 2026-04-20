@@ -15,7 +15,11 @@ namespace XNoseNext.Core.Smells
 
         public virtual SyntaxNode GetRoot()
         {
-			return CSharpSyntaxTree.ParseText(Node.Body?.ToFullString()).GetRoot();
-		}
-	}
+            var methodText = Node?.Body?.ToFullString()
+                             ?? Node?.ExpressionBody?.Expression.ToFullString()
+                             ?? string.Empty;
+
+            return CSharpSyntaxTree.ParseText(methodText).GetRoot();
+        }
+    }
 }
