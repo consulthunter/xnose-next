@@ -6,7 +6,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using F23.StringSimilarity;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using XNoseNext.Core.Findings;
@@ -392,14 +391,13 @@ public class XNoseNextAnalyzer : ISolutionSmellAnalyzer
     private static bool HasLackOfCohesion(List<string> methodBodies)
     {
         if (methodBodies.Count < 2) return false;
-        var cosine = new Cosine();
         double sum = 0;
         var pairs = 0;
 
         for (var i = 0; i < methodBodies.Count; i++)
         for (var j = i + 1; j < methodBodies.Count; j++)
         {
-            sum += cosine.Similarity(methodBodies[i], methodBodies[j]);
+            sum += CosineSimilarity.Calculate(methodBodies[i], methodBodies[j]);
             pairs++;
         }
 
