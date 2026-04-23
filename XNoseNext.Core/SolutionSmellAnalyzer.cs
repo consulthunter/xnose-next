@@ -7,7 +7,8 @@ namespace XNoseNext.Core;
 
 public interface ISolutionSmellAnalyzer
 {
-    Task<TestSmellAnalysisResult> AnalyzeAsync(string solutionOrProjectPath, CancellationToken cancellationToken = default);
+    Task<TestSmellAnalysisResult> AnalyzeAsync(string solutionOrProjectPath,
+        CancellationToken cancellationToken = default);
 
     Task<TestSmellAnalysisResult> AnalyzeAsync(
         Solution solution,

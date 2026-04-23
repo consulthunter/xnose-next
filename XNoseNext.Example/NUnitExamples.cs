@@ -8,10 +8,7 @@ public class NUnitExamples
     [Test]
     public void ConditionalTest()
     {
-        if (DateTime.UtcNow.Year > 2000)
-        {
-            Assert.That(true);
-        }
+        if (DateTime.UtcNow.Year > 2000) Assert.That(true);
     }
 
     [TestCase(32)]
@@ -21,7 +18,8 @@ public class NUnitExamples
         Assert.AreEqual(0, celsius);
     }
 
-    [Test, Ignore("Skip this for now")]
+    [Test]
+    [Ignore("Skip this for now")]
     public void IgnoredTest()
     {
         Assert.That(true);

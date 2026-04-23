@@ -4,48 +4,48 @@ using System.Linq;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using XNoseNext.Core.Smells;
 
-namespace XNoseNext.Core.Smells
+namespace XNoseNext.Core.Smells;
+
+public class EagerTestSmell : ASmell
 {
-    public class EagerTestSmell : ASmell
+    public override bool HasSmell()
     {
-        public override bool HasSmell()
+        var freq = new Dictionary<string, HashSet<string>>();
+        var root = GetRoot();
+
+        var invocations = root.DescendantNodes()
+            .OfType<InvocationExpressionSyntax>()
+            .Select(x => x.Expression.ToString())
+            .Where(x =>
+                !x.Contains("Assert", StringComparison.InvariantCultureIgnoreCase)
+                && !x.Contains("Console", StringComparison.InvariantCultureIgnoreCase)
+                && !x.Contains("Thread", StringComparison.InvariantCultureIgnoreCase));
+
+        foreach (var invocation in invocations)
         {
-            var freq = new Dictionary<string, HashSet<string>>();
-            var root = GetRoot();
+            var invocationName = invocation.Split(".");
+            if (invocationName.Length <= 1) continue;
 
-            var invocations = root.DescendantNodes()
-                .OfType<InvocationExpressionSyntax>()
-                .Select(x => x.Expression.ToString())
-                .Where(x =>
-                    !x.Contains("Assert", StringComparison.InvariantCultureIgnoreCase)
-                    && !x.Contains("Console", StringComparison.InvariantCultureIgnoreCase)
-                    && !x.Contains("Thread", StringComparison.InvariantCultureIgnoreCase));
-
-            foreach (var invocation in invocations)
+            var className = invocationName[0];
+            var memberName = invocationName[1];
+            if (freq.ContainsKey(className))
             {
-                var invocationName = invocation.Split(".");
-                if (invocationName.Length <= 1) { continue; }
-
-                var className = invocationName[0];
-                var memberName = invocationName[1];
-                if (freq.ContainsKey(className))
-                {
-                    var existingSet = freq[className];
-                    existingSet.Add(memberName);
-                    freq[className] = existingSet;
-                }
-                else
-                {
-                    var set = new HashSet<string> { memberName };
-                    freq.Add(className, set);
-                }
+                var existingSet = freq[className];
+                existingSet.Add(memberName);
+                freq[className] = existingSet;
             }
-            return freq.Any(x => freq[x.Key].Count > 1);
+            else
+            {
+                var set = new HashSet<string> { memberName };
+                freq.Add(className, set);
+            }
         }
 
-        public override string Name()
-        {
-            return nameof(EagerTestSmell);
-        }
+        return freq.Any(x => freq[x.Key].Count > 1);
+    }
+
+    public override string Name()
+    {
+        return nameof(EagerTestSmell);
     }
 }

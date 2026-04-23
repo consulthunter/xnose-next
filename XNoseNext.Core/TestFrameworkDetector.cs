@@ -36,20 +36,18 @@ public static class TestFrameworkDetector
             var attributeName = NormalizeAttributeName(attribute.Name.ToString());
             var framework = GetFramework(attributeName);
             if (framework != TestFrameworkKind.Unknown)
-            {
                 return new TestMethodInfo(
-                    IsTestMethod: true,
-                    Framework: framework,
-                    AttributeName: attributeName,
-                    IsSkipped: isSkipped);
-            }
+                    true,
+                    framework,
+                    attributeName,
+                    isSkipped);
         }
 
         return new TestMethodInfo(
-            IsTestMethod: false,
-            Framework: TestFrameworkKind.Unknown,
-            AttributeName: string.Empty,
-            IsSkipped: isSkipped);
+            false,
+            TestFrameworkKind.Unknown,
+            string.Empty,
+            isSkipped);
     }
 
     public static bool HasAttribute(MethodDeclarationSyntax method, string attributeName)
@@ -65,21 +63,13 @@ public static class TestFrameworkDetector
 
         var normalized = attributeName.Replace("global::", string.Empty, StringComparison.Ordinal);
         var genericMarkerIndex = normalized.IndexOf('<');
-        if (genericMarkerIndex >= 0)
-        {
-            normalized = normalized[..genericMarkerIndex];
-        }
+        if (genericMarkerIndex >= 0) normalized = normalized[..genericMarkerIndex];
 
         var lastDotIndex = normalized.LastIndexOf('.');
-        if (lastDotIndex >= 0)
-        {
-            normalized = normalized[(lastDotIndex + 1)..];
-        }
+        if (lastDotIndex >= 0) normalized = normalized[(lastDotIndex + 1)..];
 
         if (normalized.EndsWith(attributeSuffix, StringComparison.OrdinalIgnoreCase))
-        {
             normalized = normalized[..^attributeSuffix.Length];
-        }
 
         return normalized;
     }
@@ -91,20 +81,11 @@ public static class TestFrameworkDetector
 
     private static TestFrameworkKind GetFramework(string attributeName)
     {
-        if (XUnitTestAttributes.Contains(attributeName))
-        {
-            return TestFrameworkKind.XUnit;
-        }
+        if (XUnitTestAttributes.Contains(attributeName)) return TestFrameworkKind.XUnit;
 
-        if (NUnitTestAttributes.Contains(attributeName))
-        {
-            return TestFrameworkKind.NUnit;
-        }
+        if (NUnitTestAttributes.Contains(attributeName)) return TestFrameworkKind.NUnit;
 
-        if (MSTestTestAttributes.Contains(attributeName))
-        {
-            return TestFrameworkKind.MSTest;
-        }
+        if (MSTestTestAttributes.Contains(attributeName)) return TestFrameworkKind.MSTest;
 
         return TestFrameworkKind.Unknown;
     }
@@ -116,14 +97,9 @@ public static class TestFrameworkDetector
             var attributeName = NormalizeAttributeName(attribute.Name.ToString());
             if (attributeName.Equals("Ignore", StringComparison.OrdinalIgnoreCase)
                 || attributeName.Equals("Explicit", StringComparison.OrdinalIgnoreCase))
-            {
                 return true;
-            }
 
-            if (HasNamedArgument(attribute, "Skip"))
-            {
-                return true;
-            }
+            if (HasNamedArgument(attribute, "Skip")) return true;
         }
 
         return false;
@@ -132,6 +108,7 @@ public static class TestFrameworkDetector
     private static bool HasNamedArgument(AttributeSyntax attribute, string argumentName)
     {
         return attribute.ArgumentList?.Arguments.Any(argument =>
-            argument.NameEquals?.Name.Identifier.ValueText.Equals(argumentName, StringComparison.OrdinalIgnoreCase) == true) == true;
+            argument.NameEquals?.Name.Identifier.ValueText.Equals(argumentName, StringComparison.OrdinalIgnoreCase) ==
+            true) == true;
     }
 }

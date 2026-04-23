@@ -17,10 +17,10 @@ public class XNoseNextAnalyzerFrameworkTests
             .AddProject(ProjectInfo.Create(
                 projectId,
                 VersionStamp.Create(),
-                name: "Specs",
-                assemblyName: "Specs",
-                language: LanguageNames.CSharp,
-                filePath: @"C:\code\Specs.csproj",
+                "Specs",
+                "Specs",
+                LanguageNames.CSharp,
+                @"C:\code\Specs.csproj",
                 parseOptions: CSharpParseOptions.Default,
                 compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)))
             .AddMetadataReference(projectId, MetadataReference.CreateFromFile(typeof(object).Assembly.Location));

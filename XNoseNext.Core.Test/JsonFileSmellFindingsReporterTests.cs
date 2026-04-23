@@ -17,19 +17,19 @@ public class JsonFileSmellFindingsReporterTests
         var outputDirectory = Path.Combine(Path.GetTempPath(), "xnose-next-tests", Guid.NewGuid().ToString("N"));
         var outputPath = Path.Combine(outputDirectory, "reports", "xnose-next-report.json");
         var findings = new TestSmellAnalysisResult(
-            TargetPath: @"C:\code\Sample.Tests.csproj",
-            TargetKind: AnalysisTargetKind.Project,
-            AnalyzedAtUtc: new DateTimeOffset(2026, 4, 23, 12, 0, 0, TimeSpan.Zero),
-            Findings: new List<TestSmellFinding>
+            @"C:\code\Sample.Tests.csproj",
+            AnalysisTargetKind.Project,
+            new DateTimeOffset(2026, 4, 23, 12, 0, 0, TimeSpan.Zero),
+            new List<TestSmellFinding>
             {
                 new(
-                    SmellId: "empty-test",
-                    SmellName: "Empty Test Smell",
-                    ProjectName: "Sample.Tests",
-                    ProjectPath: @"C:\code\Sample.Tests.csproj",
-                    FileLocation: new SourceLocation(@"C:\code\UnitTest.cs", 5, 9),
-                    TestMethod: null,
-                    Message: "Found: Empty Test Smell")
+                    "empty-test",
+                    "Empty Test Smell",
+                    "Sample.Tests",
+                    @"C:\code\Sample.Tests.csproj",
+                    new SourceLocation(@"C:\code\UnitTest.cs", 5, 9),
+                    null,
+                    "Found: Empty Test Smell")
             });
 
         try
@@ -48,10 +48,7 @@ public class JsonFileSmellFindingsReporterTests
         }
         finally
         {
-            if (Directory.Exists(outputDirectory))
-            {
-                Directory.Delete(outputDirectory, recursive: true);
-            }
+            if (Directory.Exists(outputDirectory)) Directory.Delete(outputDirectory, true);
         }
     }
 }

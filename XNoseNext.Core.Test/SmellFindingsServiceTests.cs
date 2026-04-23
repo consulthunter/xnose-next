@@ -57,10 +57,10 @@ public class SmellFindingsServiceTests
     private static TestSmellAnalysisResult CreateResult()
     {
         return new TestSmellAnalysisResult(
-            TargetPath: @"C:\code\Sample.Tests.csproj",
-            TargetKind: AnalysisTargetKind.Project,
-            AnalyzedAtUtc: DateTimeOffset.UtcNow,
-            Findings: new List<TestSmellFinding>());
+            @"C:\code\Sample.Tests.csproj",
+            AnalysisTargetKind.Project,
+            DateTimeOffset.UtcNow,
+            new List<TestSmellFinding>());
     }
 
     private sealed class StubAnalyzer : ISolutionSmellAnalyzer

@@ -16,7 +16,8 @@ public class TestFrameworkDetectorTests
     [InlineData("[NUnit.Framework.TestAttribute]", TestFrameworkKind.NUnit, "Test")]
     [InlineData("[TestMethod]", TestFrameworkKind.MSTest, "TestMethod")]
     [InlineData("[DataTestMethod]", TestFrameworkKind.MSTest, "DataTestMethod")]
-    [InlineData("[Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute]", TestFrameworkKind.MSTest, "TestMethod")]
+    [InlineData("[Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute]", TestFrameworkKind.MSTest,
+        "TestMethod")]
     public void GetTestMethodInfoRecognizesSupportedFrameworkAttributes(
         string attributeSource,
         TestFrameworkKind expectedFramework,

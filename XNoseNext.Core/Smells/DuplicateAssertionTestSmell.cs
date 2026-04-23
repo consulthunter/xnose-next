@@ -5,38 +5,31 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis;
 using XNoseNext.Core.Smells;
 
-namespace XNoseNext.Core.Smells
+namespace XNoseNext.Core.Smells;
+
+public class DuplicateAssertionTestSmell : ASmell
 {
-    public class DuplicateAssertionTestSmell : ASmell
+    public override bool HasSmell()
     {
-        public override bool HasSmell()
-        {
-            var freq = new Dictionary<string, int>();
-            var root = GetRoot();
+        var freq = new Dictionary<string, int>();
+        var root = GetRoot();
 
-            var invocations = root.DescendantNodes()
-                .OfType<InvocationExpressionSyntax>()
-                .Select(x => x.Expression.ToString())
-                .Where(x => !x.Contains("Assert", StringComparison.InvariantCultureIgnoreCase));
+        var invocations = root.DescendantNodes()
+            .OfType<InvocationExpressionSyntax>()
+            .Select(x => x.Expression.ToString())
+            .Where(x => !x.Contains("Assert", StringComparison.InvariantCultureIgnoreCase));
 
-            foreach (var invocation in invocations)
-            {
-                if (freq.ContainsKey(invocation))
-                {
-                    freq[invocation] += 1;
-                }
-                else
-                {
-                    freq.Add(invocation, 1);
-                }
-            }
-            return freq.Any(x => freq[x.Key] > 1);
-        }
+        foreach (var invocation in invocations)
+            if (freq.ContainsKey(invocation))
+                freq[invocation] += 1;
+            else
+                freq.Add(invocation, 1);
 
-        public override string Name()
-        {
-            return nameof(DuplicateAssertionTestSmell);
-        }
+        return freq.Any(x => freq[x.Key] > 1);
+    }
+
+    public override string Name()
+    {
+        return nameof(DuplicateAssertionTestSmell);
     }
 }
-

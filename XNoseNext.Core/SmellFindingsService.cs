@@ -19,13 +19,14 @@ public sealed class SmellFindingsService
     /// <summary>
     /// Core method: returns findings for other usage (UI, thresholds, CI gates, etc.).
     /// </summary>
-    public async Task<TestSmellAnalysisResult> CollectAsync(string solutionOrProjectPath, CancellationToken cancellationToken = default)
+    public async Task<TestSmellAnalysisResult> CollectAsync(string solutionOrProjectPath,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(solutionOrProjectPath))
             throw new ArgumentException("Solution or project path must be provided.", nameof(solutionOrProjectPath));
 
         var findings = await _analyzer.AnalyzeAsync(solutionOrProjectPath, cancellationToken);
-        
+
 
         return findings;
     }

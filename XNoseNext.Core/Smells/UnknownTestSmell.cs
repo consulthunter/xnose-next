@@ -8,59 +8,54 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using XNoseNext.Core.Smells;
 using XNoseNext.Core.Walkers;
 
-namespace XNoseNext.Core.Smells
+namespace XNoseNext.Core.Smells;
+
+public class UnknownTestSmell : ASmell
 {
-    public class UnknownTestSmell : ASmell
+    private const string pattern = @"Assert";
+
+    public override bool HasSmell()
     {
-        const string pattern = @"Assert";
+        var assertCount = 0;
+        var root = GetRoot();
+        var methodWalker = new MethodBodyWalker();
+        methodWalker.Visit(root);
+        foreach (var expression in methodWalker.Expressions)
+            if (expression.StartsWith(pattern))
+                assertCount++;
 
-        public override bool HasSmell()
+        if (assertCount == 0)
         {
-            var assertCount = 0;
-            var root = GetRoot();
-            var methodWalker = new MethodBodyWalker();
-            methodWalker.Visit(root);
-            foreach (var expression in methodWalker.Expressions)
-            {
-                if (expression.StartsWith(pattern))
-                {
-                    assertCount++;
-                }
-            }
-            if (assertCount == 0)
-            {
-                //var members = root.DescendantNodes().OfType<InvocationExpressionSyntax>();
-                //Console.WriteLine($"MEthod ");
-                //foreach(var invocationExpressionSyntax in members)
-                //{
-                //    var x = methodWalker.VisitNamespaceDeclaration;
-                //    Console.WriteLine($"{x.ToString()}");
-                //}
-                var invocations = root.DescendantNodes().OfType<InvocationExpressionSyntax>()
+            //var members = root.DescendantNodes().OfType<InvocationExpressionSyntax>();
+            //Console.WriteLine($"MEthod ");
+            //foreach(var invocationExpressionSyntax in members)
+            //{
+            //    var x = methodWalker.VisitNamespaceDeclaration;
+            //    Console.WriteLine($"{x.ToString()}");
+            //}
+            var invocations = root.DescendantNodes().OfType<InvocationExpressionSyntax>()
                 .Select(x => x.Expression.ToString());
-                foreach (string invocation in invocations)
-                {
-                    //Console.WriteLine($"{invocation}");
-                    List<string> expressions = invocation.Split('.').ToList();
-                    bool result = expressions.Any(i => i.Contains("Verify") || i.Contains("Should") || i.Contains("When") || i.Contains("Given") || i.Contains("And") || i.Contains("Then") || i.Contains("Test") || i.Contains("Assert", StringComparison.CurrentCultureIgnoreCase) || (i.Contains("MatchSnapshot")));
-                    if (result)
+            foreach (var invocation in invocations)
+            {
+                //Console.WriteLine($"{invocation}");
+                var expressions = invocation.Split('.').ToList();
+                var result = expressions.Any(i =>
+                    i.Contains("Verify") || i.Contains("Should") || i.Contains("When") || i.Contains("Given") ||
+                    i.Contains("And") || i.Contains("Then") || i.Contains("Test") ||
+                    i.Contains("Assert", StringComparison.CurrentCultureIgnoreCase) || i.Contains("MatchSnapshot"));
+                if (result)
+                    return false;
+                if (otherMethodTestSmell != null && otherMethodTestSmell.ContainsKey(invocation))
+                    if (!otherMethodTestSmell[invocation][nameof(UnknownTestSmell)])
                         return false;
-                    if (otherMethodTestSmell != null && otherMethodTestSmell.ContainsKey(invocation))
-                    {
-                        if (!otherMethodTestSmell[invocation][nameof(UnknownTestSmell)])
-                            return false;
-                    }
-                }
-
-
             }
-            return assertCount == 0;
-
         }
 
-        public override string Name()
-        {
-            return nameof(UnknownTestSmell);
-        }
+        return assertCount == 0;
+    }
+
+    public override string Name()
+    {
+        return nameof(UnknownTestSmell);
     }
 }

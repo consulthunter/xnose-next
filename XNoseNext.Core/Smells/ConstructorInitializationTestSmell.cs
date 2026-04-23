@@ -5,32 +5,30 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using XNoseNext.Core.Smells;
 
-namespace XNoseNext.Core.Smells
+namespace XNoseNext.Core.Smells;
+
+public class ConstructorInitializationTestSmell : ASmell
 {
-	public class ConstructorInitializationTestSmell : ASmell
-	{
-        public override bool HasSmell()
-        {
-            var root = GetRoot();
+    public override bool HasSmell()
+    {
+        var root = GetRoot();
 
-            ClassDeclarationSyntax classDeclaration = root.DescendantNodes()
-                        .OfType<ClassDeclarationSyntax>()
-                        .FirstOrDefault();
-            if (classDeclaration != null)
-            {
-                ConstructorDeclarationSyntax constructor = classDeclaration.Members
-                                                            .OfType<ConstructorDeclarationSyntax>()
-                                                            .FirstOrDefault();
-                return constructor != null;
-            }
-           
-            return false;
+        var classDeclaration = root.DescendantNodes()
+            .OfType<ClassDeclarationSyntax>()
+            .FirstOrDefault();
+        if (classDeclaration != null)
+        {
+            var constructor = classDeclaration.Members
+                .OfType<ConstructorDeclarationSyntax>()
+                .FirstOrDefault();
+            return constructor != null;
         }
 
-        public override string Name()
-        {
-            return nameof(ConstructorInitializationTestSmell);
-        }
+        return false;
+    }
+
+    public override string Name()
+    {
+        return nameof(ConstructorInitializationTestSmell);
     }
 }
-

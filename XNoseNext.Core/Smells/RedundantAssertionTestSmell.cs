@@ -2,31 +2,30 @@ using System.Linq;
 using XNoseNext.Core.Smells;
 using XNoseNext.Core.Walkers;
 
-namespace XNoseNext.Core.Smells
+namespace XNoseNext.Core.Smells;
+
+public class RedundantAssertionTestSmell : ASmell
 {
-    public class RedundantAssertionTestSmell : ASmell
+    public override bool HasSmell()
     {
-        public override bool HasSmell()
+        var root = GetRoot();
+        var methodBodyWalker = new MethodBodyWalker();
+        methodBodyWalker.Visit(root);
+        return methodBodyWalker.Invocations.Select(i => i.ArgumentList).Any(argument =>
         {
-            var root = GetRoot();
-            var methodBodyWalker = new MethodBodyWalker();
-            methodBodyWalker.Visit(root);
-            return methodBodyWalker.Invocations.Select(i => i.ArgumentList).Any(argument =>
+            if (argument.Arguments.Count > 1)
             {
-                if (argument.Arguments.Count > 1)
-                {
-                    var expected = argument.Arguments[0].ToFullString();
-                    var actual = argument.Arguments[1].ToFullString();
-                    return string.Equals(expected, actual);
-                }
-                return false;
-            });
+                var expected = argument.Arguments[0].ToFullString();
+                var actual = argument.Arguments[1].ToFullString();
+                return string.Equals(expected, actual);
+            }
 
-        }
+            return false;
+        });
+    }
 
-        public override string Name()
-        {
-            return nameof(RedundantAssertionTestSmell);
-        }
+    public override string Name()
+    {
+        return nameof(RedundantAssertionTestSmell);
     }
 }

@@ -60,7 +60,7 @@ public class ProgramTests
             Console.SetOut(standardOutput);
             Console.SetError(standardError);
 
-            var exitCode = await XNoseNext.Tool.Program.Main(args);
+            var exitCode = await Program.Main(args);
 
             return new ProgramResult(
                 exitCode,
