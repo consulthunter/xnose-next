@@ -20,9 +20,6 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="CommandLineParser" Version="2.9.1" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\XNoseNext.Core\XNoseNext.Core.csproj" />
   </ItemGroup>
   

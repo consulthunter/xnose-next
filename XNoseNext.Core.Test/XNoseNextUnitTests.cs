@@ -2,24 +2,22 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using XNoseNext.Core;
 using XNoseNext.Core.Findings;
 using Xunit;
-using Assert = Microsoft.VisualStudio.TestTools.UnitTesting.Assert;
 
-namespace XNoseNext.Test
+namespace XNoseNext.Core.Test
 {
-    public class XNoseUnitTests
+    public class XNoseNextUnitTests
     {
-        public XNoseUnitTests()
+        public XNoseNextUnitTests()
         {
         }
 
         [Fact]
         public void TestDomainModel()
         {
-            Assert.IsTrue(true);
+            Assert.True(true);
         }
 
         [Fact]
@@ -47,10 +45,10 @@ namespace XNoseNext.Test
 
             var actual = await detector.AnalyzeAsync(expected.TargetPath, Xunit.TestContext.Current.CancellationToken);
 
-            Assert.AreSame(expected, actual);
-            Assert.AreEqual("empty-test", actual.Findings[0].SmellId);
-            Assert.AreEqual(@"C:\code\UnitTest.cs", actual.Findings[0].FileLocation.FilePath);
-            Assert.AreEqual("DoesNothing", actual.Findings[0].TestMethod?.MethodName);
+            Assert.Same(expected, actual);
+            Assert.Equal("empty-test", actual.Findings[0].SmellId);
+            Assert.Equal(@"C:\code\UnitTest.cs", actual.Findings[0].FileLocation.FilePath);
+            Assert.Equal("DoesNothing", actual.Findings[0].TestMethod?.MethodName);
         }
 
         private sealed class StubAnalyzer : ISolutionSmellAnalyzer

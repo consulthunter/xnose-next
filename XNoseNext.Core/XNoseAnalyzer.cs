@@ -93,11 +93,7 @@ namespace XNoseNext.Core
             AnalysisTargetKind targetKind,
             CancellationToken cancellationToken)
         {
-            var testProjects = solution.Projects
-                .Where(p => p.Name.Contains("Test", StringComparison.InvariantCultureIgnoreCase))
-                .ToList();
-
-            return AnalyzeProjectsAsync(testProjects, targetPath, targetKind, cancellationToken);
+            return AnalyzeProjectsAsync(solution.Projects, targetPath, targetKind, cancellationToken);
         }
 
         private static async Task<TestSmellAnalysisResult> AnalyzeProjectsAsync(
@@ -106,15 +102,11 @@ namespace XNoseNext.Core
             AnalysisTargetKind targetKind,
             CancellationToken cancellationToken)
         {
-            var testProjects = projects
-                .Where(p => p.Name.Contains("Test", StringComparison.InvariantCultureIgnoreCase))
-                .ToList();
-
             var findings = new List<TestSmellFinding>();
 
             var counter = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var project in testProjects)
+            foreach (var project in projects)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -183,7 +175,9 @@ namespace XNoseNext.Core
             foreach (var classDeclaration in root.DescendantNodes().OfType<ClassDeclarationSyntax>())
             {
                 var methods = classDeclaration.Members.OfType<MethodDeclarationSyntax>().ToList();
-                var testMethods = methods.Where(IsTestMethod).ToList();
+                var testMethods = methods
+                    .Where(method => TestFrameworkDetector.GetTestMethodInfo(method).IsTestMethod)
+                    .ToList();
                 if (testMethods.Count == 0)
                 {
                     continue;
@@ -195,14 +189,6 @@ namespace XNoseNext.Core
             }
 
             return result;
-        }
-
-        private static bool IsTestMethod(MethodDeclarationSyntax method)
-        {
-            return method.AttributeLists
-                .SelectMany(attributeList => attributeList.Attributes)
-                .Select(attribute => attribute.Name.ToString())
-                .Any(name => name.Equals("Fact", StringComparison.InvariantCultureIgnoreCase));
         }
 
         private static Dictionary<string, Dictionary<string, bool>> AnalyzeOtherMethods(
@@ -243,6 +229,7 @@ namespace XNoseNext.Core
             foreach (var method in methods)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                var testMethodInfo = TestFrameworkDetector.GetTestMethodInfo(method);
 
                 var bodyText = method.Body?.NormalizeWhitespace().ToFullString()
                                ?? $"Could not load body for {method.Identifier.Text}";
@@ -278,7 +265,12 @@ namespace XNoseNext.Core
                         ProjectPath: projectPath,
                         FileLocation: fileLocation,
                         TestMethod: methodLocation,
-                        Message: $"Found: {smellName}"
+                        Message: $"Found: {smellName}",
+                        Properties: new Dictionary<string, object>
+                        {
+                            ["TestFramework"] = testMethodInfo.Framework.ToString(),
+                            ["TestAttribute"] = testMethodInfo.AttributeName
+                        }
                     ));
                 }
             }

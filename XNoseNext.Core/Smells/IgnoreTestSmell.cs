@@ -1,18 +1,10 @@
-using System.Linq;
-using System;
-using XNoseNext.Core.Smells;
-
 namespace XNoseNext.Core.Smells
 {
     public class IgnoreTestSmell : ASmell
     {
         public override bool HasSmell()
         {
-            return Node.AttributeLists
-            .SelectMany(a => a.Attributes)
-            .Select(b => b.Name.ToString())
-            .Any(c => c.Contains("skip", StringComparison.InvariantCultureIgnoreCase))
-            || Node.AttributeLists.ToFullString().Contains("skip", StringComparison.InvariantCultureIgnoreCase);
+            return TestFrameworkDetector.GetTestMethodInfo(Node).IsSkipped;
         }
 
         public override string Name()
