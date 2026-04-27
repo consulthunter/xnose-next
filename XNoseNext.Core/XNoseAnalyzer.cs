@@ -2,201 +2,370 @@
 using Microsoft.CodeAnalysis.MSBuild;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using F23.StringSimilarity;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using XNoseNext.Core.Findings;
 using XNoseNext.Core.Smells;
 using XNoseNext.Core.Visitors;
 
-namespace XNoseNext.Core
+namespace XNoseNext.Core;
+
+public class XNoseNextAnalyzer : ISolutionSmellAnalyzer
 {
-    public class XNoseNextAnalyzer : ISolutionSmellAnalyzer
+    private readonly string? _solutionPath;
+
+    // Optional: keep this constructor for existing callers.
+    public XNoseNextAnalyzer(string solutionPath)
     {
-        private readonly string? _solutionPath;
+        _solutionPath = solutionPath;
+    }
 
-        // Optional: keep this constructor for existing callers.
-        public XNoseNextAnalyzer(string solutionPath)
+    // New: allow parameterless construction if desired.
+    public XNoseNextAnalyzer()
+    {
+    }
+
+    /// <summary>
+    /// Analyze a solution and return smell findings (no reporting/persistence here).
+    /// </summary>
+    public Task<TestSmellAnalysisResult> AnalyzeAsync(string solutionOrProjectPath,
+        CancellationToken cancellationToken = default)
+    {
+        return AnalyzeInternalAsync(solutionOrProjectPath, cancellationToken);
+    }
+
+    public Task<TestSmellAnalysisResult> AnalyzeAsync(
+        Solution solution,
+        string targetPath,
+        CancellationToken cancellationToken = default)
+    {
+        return AnalyzeSolutionAsync(solution, targetPath, AnalysisTargetKind.Solution, cancellationToken);
+    }
+
+    public Task<TestSmellAnalysisResult> AnalyzeAsync(
+        Project project,
+        string targetPath,
+        CancellationToken cancellationToken = default)
+    {
+        return AnalyzeProjectsAsync(
+            new[] { project },
+            targetPath,
+            AnalysisTargetKind.Project,
+            cancellationToken);
+    }
+
+    // Back-compat convenience for existing code calling AnalyzeAsync() with ctor path.
+    public Task<TestSmellAnalysisResult> AnalyzeAsync(CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(_solutionPath))
+            throw new ArgumentException("Solution path cannot be null or empty", nameof(_solutionPath));
+
+        return AnalyzeInternalAsync(_solutionPath, cancellationToken);
+    }
+
+    private static async Task<TestSmellAnalysisResult> AnalyzeInternalAsync(string solutionOrProjectPath,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(solutionOrProjectPath))
+            throw new ArgumentException("Solution or project path cannot be null or empty",
+                nameof(solutionOrProjectPath));
+
+        // Note: RegisterDefaults should be called once per process.
+        if (!MSBuildLocator.IsRegistered)
+            MSBuildLocator.RegisterDefaults();
+
+        var targetKind = GetTargetKind(solutionOrProjectPath);
+
+        using var workspace = MSBuildWorkspace.Create();
+        if (targetKind == AnalysisTargetKind.Solution)
         {
-            _solutionPath = solutionPath;
+            var solution =
+                await workspace.OpenSolutionAsync(solutionOrProjectPath, cancellationToken: cancellationToken);
+            return await AnalyzeSolutionAsync(solution, solutionOrProjectPath, targetKind, cancellationToken);
         }
 
-        // New: allow parameterless construction if desired.
-        public XNoseNextAnalyzer()
+        var project = await workspace.OpenProjectAsync(solutionOrProjectPath, cancellationToken: cancellationToken);
+        return await AnalyzeProjectsAsync(
+            new[] { project },
+            solutionOrProjectPath,
+            targetKind,
+            cancellationToken);
+    }
+
+    private static Task<TestSmellAnalysisResult> AnalyzeSolutionAsync(
+        Solution solution,
+        string targetPath,
+        AnalysisTargetKind targetKind,
+        CancellationToken cancellationToken)
+    {
+        return AnalyzeProjectsAsync(solution.Projects, targetPath, targetKind, cancellationToken);
+    }
+
+    private static async Task<TestSmellAnalysisResult> AnalyzeProjectsAsync(
+        IEnumerable<Project> projects,
+        string targetPath,
+        AnalysisTargetKind targetKind,
+        CancellationToken cancellationToken)
+    {
+        var findings = new List<TestSmellFinding>();
+
+        var counter = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var project in projects)
         {
-        }
+            cancellationToken.ThrowIfCancellationRequested();
 
-        /// <summary>
-        /// Analyze a solution and return smell findings (no reporting/persistence here).
-        /// </summary>
-        public Task<SolutionSmellFindings> AnalyzeAsync(string solutionPath, CancellationToken cancellationToken = default)
-            => AnalyzeInternalAsync(solutionPath, cancellationToken);
+            if (string.IsNullOrWhiteSpace(project.FilePath))
+                continue;
 
-        // Back-compat convenience for existing code calling AnalyzeAsync() with ctor path.
-        public Task<SolutionSmellFindings> AnalyzeAsync(CancellationToken cancellationToken = default)
-        {
-            if (string.IsNullOrWhiteSpace(_solutionPath))
-                throw new ArgumentException("Solution path cannot be null or empty", nameof(_solutionPath));
+            if (!counter.Add(project.FilePath))
+                continue;
 
-            return AnalyzeInternalAsync(_solutionPath, cancellationToken);
-        }
+            var compilation = await project.GetCompilationAsync(cancellationToken)
+                              ?? throw new InvalidOperationException($"Failed to compile project {project.Name}");
 
-        private static async Task<SolutionSmellFindings> AnalyzeInternalAsync(string solutionPath, CancellationToken cancellationToken)
-        {
-            if (string.IsNullOrWhiteSpace(solutionPath))
-                throw new ArgumentException("Solution path cannot be null or empty", nameof(solutionPath));
-
-            // Note: RegisterDefaults should be called once per process.
-            if (!MSBuildLocator.IsRegistered)
-                MSBuildLocator.RegisterDefaults();
-
-            using var workspace = MSBuildWorkspace.Create();
-            var solution = await workspace.OpenSolutionAsync(solutionPath);
-
-            var testProjects = solution.Projects
-                .Where(p => p.Name.Contains("Test", StringComparison.InvariantCultureIgnoreCase))
-                .ToList();
-
-            var findings = new List<SmellFinding>();
-
-            var counter = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var project in testProjects)
+            foreach (var syntaxTree in compilation.SyntaxTrees)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                var root = syntaxTree.GetRoot(cancellationToken);
+                var classMethods = CollectClassMethods(root);
 
-                if (string.IsNullOrWhiteSpace(project.FilePath))
-                    continue;
-
-                if (!counter.Add(project.FilePath))
-                    continue;
-
-                var compilation = await project.GetCompilationAsync(cancellationToken)
-                                  ?? throw new InvalidOperationException($"Failed to compile project {project.Name}");
-
-                var classVisitor = new ClassVirtualizationVisitor();
-                foreach (var syntaxTree in compilation.SyntaxTrees)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    classVisitor.Visit(syntaxTree.GetRoot(cancellationToken));
-                }
+                if (classMethods.Count == 0) continue;
 
                 var testSmells = GetDefaultTestSmells();
-                var otherMethodTestSmell = AnalyzeOtherMethods(classVisitor.ClassWithOtherMethods, testSmells);
+                var otherMethodTestSmell = AnalyzeOtherMethods(
+                    classMethods.ToDictionary(
+                        pair => pair.Key,
+                        pair => pair.Value.OtherMethods),
+                    testSmells);
 
                 foreach (var smell in testSmells)
                     smell.otherMethodTestSmell = otherMethodTestSmell;
 
-                foreach (var (classDeclaration, methodDeclarations) in classVisitor.ClassWithMethods)
-                {
+                foreach (var (classDeclaration, methods) in classMethods)
                     AnalyzeClassIntoFindings(
-                        projectName: project.Name,
-                        classDeclaration: classDeclaration,
-                        methods: methodDeclarations,
-                        testSmells: testSmells,
-                        findings: findings,
-                        cancellationToken: cancellationToken);
-                }
+                        project.Name,
+                        project.FilePath,
+                        classDeclaration,
+                        methods.TestMethods,
+                        testSmells,
+                        findings,
+                        cancellationToken);
             }
-
-            return new SolutionSmellFindings(
-                SolutionPath: solutionPath,
-                AnalyzedAtUtc: DateTimeOffset.UtcNow,
-                Findings: findings
-            );
         }
 
-        #region Helpers
+        return new TestSmellAnalysisResult(
+            targetPath,
+            targetKind,
+            DateTimeOffset.UtcNow,
+            findings
+        );
+    }
 
-        private static Dictionary<string, Dictionary<string, bool>> AnalyzeOtherMethods(
-            Dictionary<ClassDeclarationSyntax, List<MethodDeclarationSyntax>> classWithOtherMethods,
-            List<ASmell> testSmells)
+    #region Helpers
+
+    private sealed record ClassMethodGroups(
+        List<MethodDeclarationSyntax> TestMethods,
+        List<MethodDeclarationSyntax> OtherMethods);
+
+    private static Dictionary<ClassDeclarationSyntax, ClassMethodGroups> CollectClassMethods(SyntaxNode root)
+    {
+        var result = new Dictionary<ClassDeclarationSyntax, ClassMethodGroups>();
+
+        foreach (var classDeclaration in root.DescendantNodes().OfType<ClassDeclarationSyntax>())
         {
-            var result = new Dictionary<string, Dictionary<string, bool>>(StringComparer.OrdinalIgnoreCase);
-            foreach (var (classDecl, methods) in classWithOtherMethods)
+            var methods = classDeclaration.Members.OfType<MethodDeclarationSyntax>().ToList();
+            var testMethods = methods
+                .Where(method => TestFrameworkDetector.GetTestMethodInfo(method).IsTestMethod)
+                .ToList();
+            if (testMethods.Count == 0) continue;
+
+            result[classDeclaration] = new ClassMethodGroups(
+                testMethods,
+                methods.Except(testMethods).ToList());
+        }
+
+        return result;
+    }
+
+    private static Dictionary<string, Dictionary<string, bool>> AnalyzeOtherMethods(
+        Dictionary<ClassDeclarationSyntax, List<MethodDeclarationSyntax>> classWithOtherMethods,
+        List<ASmell> testSmells)
+    {
+        var result = new Dictionary<string, Dictionary<string, bool>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (classDecl, methods) in classWithOtherMethods)
+        foreach (var method in methods)
+        {
+            if (method.Body == null) continue;
+
+            if (!result.ContainsKey(method.Identifier.Text))
+                result[method.Identifier.Text] = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var smell in testSmells)
             {
-                foreach (var method in methods)
-                {
-                    if (method.Body == null) continue;
+                smell.Node = method;
+                result[method.Identifier.Text][smell.Name()] = smell.HasSmell();
+            }
+        }
 
-                    if (!result.ContainsKey(method.Identifier.Text))
-                        result[method.Identifier.Text] = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        return result;
+    }
 
-                    foreach (var smell in testSmells)
+    private static void AnalyzeClassIntoFindings(
+        string projectName,
+        string? projectPath,
+        ClassDeclarationSyntax classDeclaration,
+        IEnumerable<MethodDeclarationSyntax> methods,
+        List<ASmell> testSmells,
+        List<TestSmellFinding> findings,
+        CancellationToken cancellationToken)
+    {
+        var methodBodies = new List<string>();
+
+        foreach (var method in methods)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var testMethodInfo = TestFrameworkDetector.GetTestMethodInfo(method);
+
+            var bodyText = method.Body?.NormalizeWhitespace().ToFullString()
+                           ?? $"Could not load body for {method.Identifier.Text}";
+
+            methodBodies.Add(bodyText);
+
+            foreach (var smell in testSmells)
+            {
+                smell.Node = method;
+
+                if (!smell.HasSmell())
+                    continue;
+
+                var tree = method.SyntaxTree;
+                var filePath = tree?.FilePath ?? "<unknown>";
+                var lineSpan = tree?.GetLineSpan(method.Span);
+                var start = lineSpan?.StartLinePosition;
+                var fileLocation = new SourceLocation(
+                    filePath,
+                    start is null ? null : start.Value.Line + 1,
+                    start is null ? null : start.Value.Character + 1);
+                var methodLocation = new TestMethodLocation(
+                    classDeclaration.Identifier.ValueText,
+                    method.Identifier.ValueText,
+                    fileLocation);
+                var smellId = GetStableSmellId(smell);
+                var smellName = GetDisplaySmellName(smell);
+
+                findings.Add(new TestSmellFinding(
+                    smellId,
+                    smellName,
+                    projectName,
+                    projectPath,
+                    fileLocation,
+                    methodLocation,
+                    $"Found: {smellName}",
+                    Properties: new Dictionary<string, object>
                     {
-                        smell.Node = method;
-                        result[method.Identifier.Text][smell.Name()] = smell.HasSmell();
+                        ["TestFramework"] = testMethodInfo.Framework.ToString(),
+                        ["TestAttribute"] = testMethodInfo.AttributeName
                     }
-                }
-            }
-            return result;
-        }
-
-        private static void AnalyzeClassIntoFindings(
-            string projectName,
-            ClassDeclarationSyntax classDeclaration,
-            IEnumerable<MethodDeclarationSyntax> methods,
-            List<ASmell> testSmells,
-            List<SmellFinding> findings,
-            CancellationToken cancellationToken)
-        {
-            var methodBodies = new List<string>();
-
-            foreach (var method in methods)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                var bodyText = method.Body?.NormalizeWhitespace().ToFullString()
-                               ?? $"Could not load body for {method.Identifier.Text}";
-
-                methodBodies.Add(bodyText);
-
-                foreach (var smell in testSmells)
-                {
-                    smell.Node = method;
-
-                    if (!smell.HasSmell())
-                        continue;
-                    
-                    var tree = method.SyntaxTree;
-                    var filePath = tree?.FilePath ?? "<unknown>";
-                    var lineSpan = tree?.GetLineSpan(method.Span);
-                    var start = lineSpan?.StartLinePosition;
-
-                    findings.Add(new SmellFinding(
-                        SmellId: smell.Name(),           // recommendation: later change to a stable ID, not display name
-                        SmellName: smell.Name(),
-                        ProjectName: projectName,
-                        DocumentPath: filePath,
-                        ContainingTypeName: classDeclaration.Identifier.ValueText,
-                        MethodName: method.Identifier.Text,
-                        Line: start is null ? null : start.Value.Line + 1,
-                        Column: start is null ? null : start.Value.Character + 1,
-                        Message: $"Found: {smell.Name()}"
-                    ));
-                }
-            }
-
-            if (HasLackOfCohesion(methodBodies))
-            {
-                findings.Add(new SmellFinding(
-                    SmellId: "LackOfCohesionOfTestCases",
-                    SmellName: "Lack of Cohesion of Test Cases",
-                    ProjectName: projectName,
-                    DocumentPath: classDeclaration.SyntaxTree?.FilePath ?? "<unknown>",
-                    ContainingTypeName: classDeclaration.Identifier.ValueText,
-                    MethodName: null,
-                    Line: null,
-                    Column: null,
-                    Message: "This class has Lack of Cohesion of Test Cases"
                 ));
             }
         }
 
-        private static List<ASmell> GetDefaultTestSmells() => new()
+        if (HasLackOfCohesion(methodBodies))
+        {
+            var tree = classDeclaration.SyntaxTree;
+            var lineSpan = tree?.GetLineSpan(classDeclaration.Span);
+            var start = lineSpan?.StartLinePosition;
+            var fileLocation = new SourceLocation(
+                tree?.FilePath ?? "<unknown>",
+                start is null ? null : start.Value.Line + 1,
+                start is null ? null : start.Value.Character + 1);
+
+            findings.Add(new TestSmellFinding(
+                "lack-of-cohesion",
+                "Lack of Cohesion of Test Cases",
+                projectName,
+                projectPath,
+                fileLocation,
+                null,
+                "This class has Lack of Cohesion of Test Cases"
+            ));
+        }
+    }
+
+    private static AnalysisTargetKind GetTargetKind(string solutionOrProjectPath)
+    {
+        var extension = Path.GetExtension(solutionOrProjectPath);
+        if (extension.Equals(".sln", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".slnx", StringComparison.OrdinalIgnoreCase))
+            return AnalysisTargetKind.Solution;
+
+        if (extension.Equals(".csproj", StringComparison.OrdinalIgnoreCase))
+            return AnalysisTargetKind.Project;
+
+        throw new ArgumentException("Path must point to a .sln, .slnx, or .csproj file.",
+            nameof(solutionOrProjectPath));
+    }
+
+    private static string GetStableSmellId(ASmell smell)
+    {
+        return smell switch
+        {
+            AssertionRouletteTestSmell => "assertion-roulette",
+            BoolInAssertEqualSmell => "bool-in-assert-equal",
+            ConditionalTestSmell => "conditional-test",
+            ConstructorInitializationTestSmell => "constructor-initialization",
+            CyclomaticComplexityTestSmell => "cyclomatic-complexity",
+            DuplicateAssertionTestSmell => "duplicate-assertion",
+            EagerTestSmell => "eager-test",
+            EmptyTestSmell => "empty-test",
+            EqualInAssertSmell => "equal-in-assert",
+            ExpectedExceptionTestSmell => "expected-exception",
+            IgnoreTestSmell => "ignored-test",
+            MagicNumberTestSmell => "magic-number",
+            ObscureInLineSetUpSmell => "obscure-inline-setup",
+            RedundantAssertionTestSmell => "redundant-assertion",
+            RedundantPrintTestSmell => "redundant-print",
+            SensitiveEqualitySmell => "sensitive-equality",
+            SleepyTestSmell => "sleepy-test",
+            UnknownTestSmell => "unknown-test",
+            _ => smell.GetType().Name
+        };
+    }
+
+    private static string GetDisplaySmellName(ASmell smell)
+    {
+        return smell switch
+        {
+            AssertionRouletteTestSmell => "Assertion Roulette Test Smell",
+            BoolInAssertEqualSmell => "Bool In Assert Equal Test Smell",
+            ConditionalTestSmell => "Conditional Test Smell",
+            ConstructorInitializationTestSmell => "Constructor Initialization Test Smell",
+            CyclomaticComplexityTestSmell => "Cyclomatic Complexity Test Smell",
+            DuplicateAssertionTestSmell => "Duplicate Assertion Test Smell",
+            EagerTestSmell => "Eager Test Smell",
+            EmptyTestSmell => "Empty Test Smell",
+            EqualInAssertSmell => "Equal In Assert Test Smell",
+            ExpectedExceptionTestSmell => "Expected Exception Test Smell",
+            IgnoreTestSmell => "Ignored Test Smell",
+            MagicNumberTestSmell => "Magic Number Test Smell",
+            ObscureInLineSetUpSmell => "Obscure Inline Setup Test Smell",
+            RedundantAssertionTestSmell => "Redundant Assertion Test Smell",
+            RedundantPrintTestSmell => "Redundant Print Test Smell",
+            SensitiveEqualitySmell => "Sensitive Equality Test Smell",
+            SleepyTestSmell => "Sleepy Test Smell",
+            UnknownTestSmell => "Unknown Test Smell",
+            _ => smell.Name()
+        };
+    }
+
+    private static List<ASmell> GetDefaultTestSmells()
+    {
+        return new List<ASmell>
         {
             new EmptyTestSmell(),
             new ConditionalTestSmell(),
@@ -217,27 +386,24 @@ namespace XNoseNext.Core
             new ConstructorInitializationTestSmell(),
             new ObscureInLineSetUpSmell()
         };
+    }
 
-        private static bool HasLackOfCohesion(List<string> methodBodies)
+    private static bool HasLackOfCohesion(List<string> methodBodies)
+    {
+        if (methodBodies.Count < 2) return false;
+        double sum = 0;
+        var pairs = 0;
+
+        for (var i = 0; i < methodBodies.Count; i++)
+        for (var j = i + 1; j < methodBodies.Count; j++)
         {
-            if (methodBodies.Count < 2) return false;
-            var cosine = new Cosine();
-            double sum = 0;
-            int pairs = 0;
-
-            for (int i = 0; i < methodBodies.Count; i++)
-            {
-                for (int j = i + 1; j < methodBodies.Count; j++)
-                {
-                    sum += cosine.Similarity(methodBodies[i], methodBodies[j]);
-                    pairs++;
-                }
-            }
-
-            var score = sum / pairs;
-            return (1.0 - score) >= 0.6;
+            sum += CosineSimilarity.Calculate(methodBodies[i], methodBodies[j]);
+            pairs++;
         }
 
-        #endregion
+        var score = sum / pairs;
+        return 1.0 - score >= 0.6;
     }
+
+    #endregion
 }

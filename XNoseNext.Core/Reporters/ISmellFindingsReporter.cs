@@ -6,5 +6,5 @@ namespace XNoseNext.Core.Reporters;
 
 public interface ISmellFindingsReporter
 {
-    Task ReportAsync(SolutionSmellFindings findings, CancellationToken cancellationToken = default);
+    Task ReportAsync(TestSmellAnalysisResult findings, CancellationToken cancellationToken = default);
 }

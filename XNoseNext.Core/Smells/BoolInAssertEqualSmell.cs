@@ -4,34 +4,32 @@ using Microsoft.CodeAnalysis;
 using XNoseNext.Core.Smells;
 using XNoseNext.Core.Walkers;
 
-namespace XNoseNext.Core.Smells
+namespace XNoseNext.Core.Smells;
+
+public class BoolInAssertEqualSmell : ASmell
 {
-	public class BoolInAssertEqualSmell : ASmell
-	{
+    public override bool HasSmell()
+    {
+        var root = GetRoot();
+        var methodBodyWalker = new MethodBodyWalker();
+        methodBodyWalker.Visit(root);
+        var invocations = methodBodyWalker.Invocations
+            .Where(x => x.Expression.ToString().Contains("Assert.Equal", StringComparison.InvariantCultureIgnoreCase));
 
-        public override bool HasSmell()
+        foreach (var invocation in invocations)
         {
-            var root = GetRoot();
-            var methodBodyWalker = new MethodBodyWalker();
-            methodBodyWalker.Visit(root);
-            var invocations = methodBodyWalker.Invocations
-                 .Where(x => x.Expression.ToString().Contains("Assert.Equal", StringComparison.InvariantCultureIgnoreCase));
-
-            foreach (var invocation in invocations)
-            {
-                var arguments = invocation.ArgumentList;
-                var firstArgumentParsed = bool.TryParse(arguments.Arguments[0].ToString(), out var _);
-                var secondArgumentParsed = bool.TryParse(arguments.Arguments[1].ToString(), out var _);
-                if (firstArgumentParsed || secondArgumentParsed)
-                    return true;
-            }
-            return false;
+            var arguments = invocation.ArgumentList;
+            var firstArgumentParsed = bool.TryParse(arguments.Arguments[0].ToString(), out _);
+            var secondArgumentParsed = bool.TryParse(arguments.Arguments[1].ToString(), out _);
+            if (firstArgumentParsed || secondArgumentParsed)
+                return true;
         }
 
-        public override string Name()
-        {
-            return nameof(BoolInAssertEqualSmell);
-        }
+        return false;
+    }
+
+    public override string Name()
+    {
+        return nameof(BoolInAssertEqualSmell);
     }
 }
-

@@ -3,19 +3,22 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace XNoseNext.Core.Smells
+namespace XNoseNext.Core.Smells;
+
+public abstract class ASmell
 {
-    public abstract class ASmell
+    public MethodDeclarationSyntax Node { get; set; }
+    public Dictionary<string, Dictionary<string, bool>> otherMethodTestSmell { get; set; }
+    public abstract string Name();
+
+    public abstract bool HasSmell();
+
+    public virtual SyntaxNode GetRoot()
     {
-        public MethodDeclarationSyntax Node { get; set; }
-        public Dictionary<string, Dictionary<string, bool>> otherMethodTestSmell { get; set; }
-        public abstract string Name();
+        var methodText = Node?.Body?.ToFullString()
+                         ?? Node?.ExpressionBody?.Expression.ToFullString()
+                         ?? string.Empty;
 
-        public abstract bool HasSmell();
-
-        public virtual SyntaxNode GetRoot()
-        {
-			return CSharpSyntaxTree.ParseText(Node.Body?.ToFullString()).GetRoot();
-		}
-	}
+        return CSharpSyntaxTree.ParseText(methodText).GetRoot();
+    }
 }

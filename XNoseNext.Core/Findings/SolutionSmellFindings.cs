@@ -19,6 +19,7 @@ public sealed record SolutionSmellFindings(
             dict.TryGetValue(f.SmellId, out var count);
             dict[f.SmellId] = count + 1;
         }
+
         return dict;
     }
 }

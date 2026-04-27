@@ -1,12 +1,8 @@
-﻿using CommandLine;
-
 namespace XNoseNext.Tool.CLIOptions;
 
-[Verb("detect-test-smells", HelpText = "Detects test smells.")]
 public class DetectTestSmellsOptions
 {
-    [Option('s', "solution-path", SetName = "detect-test-smells", Required = true, HelpText = "Solution File path.")]
-    public string SolutionFilePath { get; set; }
-    [Option('c', "config", SetName = "detect-test-smells", Required = false, HelpText = "Config File path.")]
-    public string ConfigFilePath { get; set; }
+    public string SolutionFilePath { get; set; } = string.Empty;
+
+    public string ConfigFilePath { get; set; } = string.Empty;
 }

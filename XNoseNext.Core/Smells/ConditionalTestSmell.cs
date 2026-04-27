@@ -3,41 +3,38 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using XNoseNext.Core.Smells;
 
 
-namespace XNoseNext.Core.Smells
-{
-    public class ConditionalTestSmell : ASmell
-    {
-        public override bool HasSmell()
-        {
-            var root = GetRoot();
+namespace XNoseNext.Core.Smells;
 
-            var conditionalCount = root.DescendantNodes()
+public class ConditionalTestSmell : ASmell
+{
+    public override bool HasSmell()
+    {
+        var root = GetRoot();
+
+        var conditionalCount = root.DescendantNodes()
                                    .OfType<IfStatementSyntax>()
                                    .Count()
-                            + root.DescendantNodes()
-                                    .OfType<ElseClauseSyntax>()
-                                    .Count()
-                            + root.DescendantNodes()
-                                    .OfType<ForEachStatementSyntax>()
-                                    .Count()
-                            + root.DescendantNodes()
-                                    .OfType<WhileStatementSyntax>()
-                                    .Count()
-                           
-                            + root.DescendantNodes()
-                                    .OfType<ForStatementSyntax>()
-                                    .Count()
-                            + root.DescendantNodes()
-                                    .OfType<SwitchStatementSyntax>()
-                                    .Count();
+                               + root.DescendantNodes()
+                                   .OfType<ElseClauseSyntax>()
+                                   .Count()
+                               + root.DescendantNodes()
+                                   .OfType<ForEachStatementSyntax>()
+                                   .Count()
+                               + root.DescendantNodes()
+                                   .OfType<WhileStatementSyntax>()
+                                   .Count()
+                               + root.DescendantNodes()
+                                   .OfType<ForStatementSyntax>()
+                                   .Count()
+                               + root.DescendantNodes()
+                                   .OfType<SwitchStatementSyntax>()
+                                   .Count();
 
-            return conditionalCount > 0;
-        }
+        return conditionalCount > 0;
+    }
 
-        public override string Name()
-        {
-            return nameof(ConditionalTestSmell);
-        }
-
+    public override string Name()
+    {
+        return nameof(ConditionalTestSmell);
     }
 }
