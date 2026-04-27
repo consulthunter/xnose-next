@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using XNoseNext.Core.Smells;
 
-namespace XNoseNext.Core.Test.Smells;
+namespace XNoseNext.Core.Tests.Smells;
 
 internal static class SmellTestHelpers
 {

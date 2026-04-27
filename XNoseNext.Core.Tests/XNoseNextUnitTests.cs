@@ -6,7 +6,7 @@ using XNoseNext.Core;
 using XNoseNext.Core.Findings;
 using Xunit;
 
-namespace XNoseNext.Core.Test;
+namespace XNoseNext.Core.Tests;
 
 public class XNoseNextUnitTests
 {

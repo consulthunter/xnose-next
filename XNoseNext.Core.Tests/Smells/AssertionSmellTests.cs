@@ -1,7 +1,7 @@
 using XNoseNext.Core.Smells;
 using Xunit;
 
-namespace XNoseNext.Core.Test.Smells;
+namespace XNoseNext.Core.Tests.Smells;
 
 public class AssertionSmellTests
 {

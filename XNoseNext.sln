@@ -7,11 +7,11 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "XNoseNext.Core", "XNoseNext
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XNoseNext.Tool", "XNoseNext.Tool\XNoseNext.Tool.csproj", "{5F0A14F6-D6DA-4F8F-B70F-AA4DF3A99DD1}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XNoseNext.Core.Test", "XNoseNext.Core.Test\XNoseNext.Core.Test.csproj", "{92E19321-98EB-4513-AA12-557DC27C2A09}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XNoseNext.Core.Tests", "XNoseNext.Core.Tests\XNoseNext.Core.Tests.csproj", "{92E19321-98EB-4513-AA12-557DC27C2A09}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XNoseNext.Example", "XNoseNext.Example\XNoseNext.Example.csproj", "{AB7C5264-80D5-47EE-8B5E-2DD1A561D2F0}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XNoseNext.Tool.Test", "XNoseNext.Tool.Test\XNoseNext.Tool.Test.csproj", "{30011E98-FDFB-4640-A7A1-AD824E523559}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XNoseNext.Tool.Tests", "XNoseNext.Tool.Tests\XNoseNext.Tool.Tests.csproj", "{30011E98-FDFB-4640-A7A1-AD824E523559}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

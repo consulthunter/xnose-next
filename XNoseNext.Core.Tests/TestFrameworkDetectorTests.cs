@@ -1,8 +1,8 @@
 using XNoseNext.Core;
-using XNoseNext.Core.Test.Smells;
+using XNoseNext.Core.Tests.Smells;
 using Xunit;
 
-namespace XNoseNext.Core.Test;
+namespace XNoseNext.Core.Tests;
 
 public class TestFrameworkDetectorTests
 {

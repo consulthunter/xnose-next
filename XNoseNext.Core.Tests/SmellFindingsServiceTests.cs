@@ -7,7 +7,7 @@ using XNoseNext.Core.Findings;
 using XNoseNext.Core.Reporters;
 using Xunit;
 
-namespace XNoseNext.Core.Test;
+namespace XNoseNext.Core.Tests;
 
 public class SmellFindingsServiceTests
 {

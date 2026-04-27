@@ -1,7 +1,7 @@
 using XNoseNext.Core;
 using Xunit;
 
-namespace XNoseNext.Core.Test;
+namespace XNoseNext.Core.Tests;
 
 public class CosineSimilarityTests
 {

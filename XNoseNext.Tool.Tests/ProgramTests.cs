@@ -3,7 +3,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Xunit;
 
-namespace XNoseNext.Tool.Test;
+namespace XNoseNext.Tool.Tests;
 
 public class ProgramTests
 {
