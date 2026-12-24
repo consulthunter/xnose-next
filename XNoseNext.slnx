@@ -1,0 +1,12 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="XNoseNext.Core.Tests/XNoseNext.Core.Tests.csproj" />
+  <Project Path="XNoseNext.Core/XNoseNext.Core.csproj" />
+  <Project Path="XNoseNext.Example/XNoseNext.Example.csproj" />
+  <Project Path="XNoseNext.Tool.Tests/XNoseNext.Tool.Tests.csproj" />
+  <Project Path="XNoseNext.Tool/XNoseNext.Tool.csproj" />
+</Solution>
