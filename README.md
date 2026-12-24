@@ -59,7 +59,7 @@ Here the `solution_path` is the path to your C# project solution file.
 
 This will generate a `JSON` file of the given project to the root path of that project. This `JSON` file will have the info about test smells of the given project.
 
-Otherwise, you can run the `xNose.sln` file with your visual studio. You have to provide the solution path of the desired project in the argument section.
+Otherwise, you can run the `XNoseNext.slnx` file with your visual studio. You have to provide the solution path of the desired project in the argument section.
 
 ## Library Usage
 
